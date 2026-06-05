@@ -1,46 +1,32 @@
-import { Instagram } from 'lucide-react'
-import Badge from '../ui/Badge'
-import { formatPrice } from '../../data/products'
-import { instagramService } from '../../services/instagramService'
+import { Link } from 'react-router-dom'
 
 export default function ProductCard({ product }) {
-  const { id, nombre, precio, talla, estado, imagen } = product
+  const { id, nombre, precio, estado, imagen, imagen_url } = product
+  const img = imagen_url || imagen
   const isAvailable = estado === 'Disponible'
 
+  const fmt = (n) =>
+    new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(n)
+
   return (
-    <article className="bg-[#FAFAFA]">
-      <div className="relative aspect-[4/5] overflow-hidden bg-[#F1F1F1]">
+    <Link to={`/producto/${id}`} className="group block">
+      <div className="relative overflow-hidden bg-[#F2F2F2] aspect-[3/4] mb-2 sm:mb-3">
         <img
-          src={imagen}
+          src={img}
           alt={nombre}
-          className="h-full w-full object-cover object-center"
+          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
           loading="lazy"
         />
-        <div className="absolute left-2 top-2">
-          <Badge variant={isAvailable ? 'available' : 'sold'}>{estado}</Badge>
-        </div>
-      </div>
-
-      <div className="pt-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-medium text-[#0A0A0A]">{nombre}</h3>
-            <p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-[#888888]">
-              ID {String(id).padStart(2, '0')} / {talla}
-            </p>
+        {!isAvailable && (
+          <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
+            <span className="text-[10px] uppercase tracking-widest text-[#888]">
+              Agotado
+            </span>
           </div>
-          <p className="whitespace-nowrap text-sm text-[#0A0A0A]">{formatPrice(precio)}</p>
-        </div>
-
-        <button
-          onClick={() => instagramService.consultProduct(nombre, id)}
-          disabled={!isAvailable}
-          className="mt-3 flex w-full items-center justify-center gap-2 border border-[#0A0A0A] px-3 py-2.5 text-[11px] uppercase tracking-[0.16em] text-[#0A0A0A] transition-colors hover:bg-[#0A0A0A] hover:text-[#FAFAFA] disabled:border-[#D8D8D8] disabled:text-[#A8A8A8] disabled:hover:bg-transparent"
-        >
-          <Instagram size={13} strokeWidth={1.6} />
-          {isAvailable ? 'Comprar por Instagram' : 'Vendido'}
-        </button>
+        )}
       </div>
-    </article>
+      <p className="text-[12px] sm:text-[13px] text-[#0A0A0A] mb-0.5">{nombre}</p>
+      <p className="text-[12px] sm:text-[13px] text-[#0A0A0A]">{fmt(precio)}</p>
+    </Link>
   )
 }

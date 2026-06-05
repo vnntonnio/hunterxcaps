@@ -1,171 +1,148 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { ArrowLeft, Instagram } from 'lucide-react'
-import { getProductById, formatPrice } from '../data/products'
-import { instagramService } from '../services/instagramService'
-import Badge from '../components/ui/Badge'
+import { getProductById, products } from '../data/products'
 
 export default function ProductDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const product = getProductById(id)
-  const [activeImage, setActiveImage] = useState(0)
 
   useEffect(() => {
-    if (product) {
-      document.title = `${product.nombre} - HUNTERXCAPS`
-    }
+    if (product) document.title = `${product.nombre} — HUNTERXCAPS`
+    window.scrollTo(0, 0)
   }, [product])
 
   if (!product) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAFAFA] px-5 text-center">
-        <p className="mb-6 text-sm uppercase tracking-editorial text-[#A8A8A8]">
-          Producto no encontrado
-        </p>
-        <Link
-          to="/catalogo"
-          className="border-b border-[#0A0A0A] pb-0.5 text-[11px] uppercase tracking-editorial text-[#0A0A0A]"
-        >
-          Volver al catalogo
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <p className="text-sm text-[#888] uppercase tracking-widest">Producto no encontrado</p>
+        <Link to="/catalogo" className="text-xs uppercase tracking-widest underline">
+          Volver al catálogo
         </Link>
       </div>
     )
   }
 
-  const { nombre, precio, talla, estado, descripcion, imagenes, tags, categoria } = product
+  const { nombre, precio, talla, estado, descripcion, imagenes, imagen, imagen_url, tags, categoria } = product
   const isAvailable = estado === 'Disponible'
-  const images = imagenes || [product.imagen]
+  const images = imagenes?.length ? imagenes : [imagen_url || imagen]
+  const related = products.filter(p => p.categoria === categoria && p.id !== product.id).slice(0, 4)
+
+  const fmt = (n) =>
+    new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(n)
+
+  const handleComprar = () => {
+    window.open('https://www.instagram.com/hunterxcaps/', '_blank', 'noopener,noreferrer')
+  }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] pt-20">
-      <div className="mx-auto max-w-[1500px] px-4 pb-16 sm:px-5 md:px-8 md:pb-20 lg:px-12">
-        <motion.button
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.4 }}
+    <div className="min-h-screen bg-white">
+
+      {/* Back */}
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-8 md:px-10 pt-20 sm:pt-24 pb-4">
+        <button
           onClick={() => navigate(-1)}
-          className="mb-8 flex items-center gap-2 text-[11px] uppercase tracking-editorial text-[#606060] transition-colors hover:text-[#0A0A0A] md:mb-10"
+          className="text-[11px] uppercase tracking-widest text-[#888] hover:text-black transition-colors"
         >
-          <ArrowLeft size={13} strokeWidth={1.5} />
-          Volver
-        </motion.button>
+          ← Volver
+        </button>
+      </div>
 
-        <div className="grid gap-px border border-[#D8D8D8] bg-[#D8D8D8] lg:grid-cols-2">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="bg-[#EFEFEF]"
-          >
-            <div className="aspect-[4/5] overflow-hidden">
-              <motion.img
-                key={activeImage}
-                initial={{ opacity: 0, scale: 1.015 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.45 }}
-                src={images[activeImage]}
-                alt={nombre}
-                className="h-full w-full object-cover object-center grayscale"
-              />
-            </div>
+      {/* Main layout */}
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-8 md:px-10 pb-16">
+        <div className="flex flex-col md:grid md:grid-cols-2 gap-6 md:gap-12">
 
-            {images.length > 1 && (
-              <div className="grid grid-cols-4 gap-px bg-[#D8D8D8] border-t border-[#D8D8D8]">
-                {images.map((img, i) => (
-                  <button
-                    key={img}
-                    onClick={() => setActiveImage(i)}
-                    className={`aspect-square overflow-hidden bg-[#EFEFEF] transition-opacity ${
-                      activeImage === i ? 'opacity-100' : 'opacity-45 hover:opacity-75'
-                    }`}
-                  >
-                    <img src={img} alt="" className="h-full w-full object-cover" />
-                  </button>
-                ))}
+          {/* Imágenes */}
+          <div className="grid grid-cols-2 gap-2">
+            {images.map((img, i) => (
+              <div
+                key={i}
+                className={`bg-[#F2F2F2] overflow-hidden ${
+                  images.length === 1 ? 'col-span-2 aspect-[3/4]' : 'aspect-[4/5]'
+                }`}
+              >
+                <img
+                  src={img}
+                  alt={`${nombre} ${i + 1}`}
+                  className="w-full h-full object-cover"
+                />
               </div>
-            )}
-          </motion.div>
+            ))}
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.12 }}
-            className="flex flex-col bg-[#FAFAFA] p-5 md:p-8 lg:p-10"
-          >
-            <div className="mb-8 flex items-center justify-between gap-4">
-              <div className="text-[10px] uppercase tracking-editorial text-[#888888]">
-                Product ID {String(product.id).padStart(2, '0')}
-              </div>
-              <Badge variant={isAvailable ? 'available' : 'sold'}>
-                {estado}
-              </Badge>
-            </div>
-
-            <p className="mb-3 text-[10px] uppercase tracking-editorial text-[#606060]">
-              {categoria}
-            </p>
-            <h1 className="text-4xl font-medium uppercase leading-none text-[#0A0A0A] md:text-6xl">
+          {/* Info — en mobile va debajo de las imágenes */}
+          <div className="flex flex-col justify-start md:pt-2">
+            <h1 className="text-xl sm:text-2xl font-medium text-[#0A0A0A] mb-2">
               {nombre}
             </h1>
-            <p className="mt-6 text-2xl font-medium text-[#0A0A0A]">
-              {formatPrice(precio)}
+            <p className="text-lg sm:text-xl text-[#0A0A0A] mb-6 sm:mb-8">
+              {fmt(precio)}
             </p>
 
-            <div className="mt-10 border-y border-[#D8D8D8]">
-              {[
-                ['Talla', talla],
-                ['Estado', estado],
-                ['Categoria', categoria],
-              ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between border-b border-[#D8D8D8] py-4 last:border-b-0">
-                  <span className="text-[11px] uppercase tracking-editorial text-[#888888]">{label}</span>
-                  <span className="text-sm capitalize text-[#0A0A0A]">{value}</span>
-                </div>
+            {/* Detalles */}
+            <div className="space-y-2 mb-6 sm:mb-8 text-sm text-[#0A0A0A]">
+              {talla && (
+                <p>Talla: <span className="font-medium">{talla}</span></p>
+              )}
+              {descripcion && (
+                <p className="text-[#444] leading-relaxed">{descripcion}</p>
+              )}
+              {tags?.map(tag => (
+                <p key={tag} className="text-[#666]">{tag}</p>
               ))}
             </div>
 
-            <p className="mt-8 text-sm font-light leading-loose text-[#606060]">
-              {descripcion}
-            </p>
-
-            {tags && tags.length > 0 && (
-              <div className="mt-8 flex flex-wrap gap-2">
-                {tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="border border-[#D8D8D8] px-3 py-1.5 text-[10px] uppercase tracking-editorial text-[#606060]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
+            {/* Botón */}
+            {isAvailable ? (
+              <button
+                onClick={handleComprar}
+                className="w-full py-4 bg-[#0A0A0A] text-white text-[11px] uppercase tracking-widest hover:bg-[#333] transition-colors"
+              >
+                Comprar por Instagram
+              </button>
+            ) : (
+              <button
+                disabled
+                className="w-full py-4 bg-[#D1D1D1] text-white text-[11px] uppercase tracking-widest cursor-not-allowed"
+              >
+                Agotado
+              </button>
             )}
 
-            <div className="mt-10 space-y-3 lg:mt-auto lg:pt-10">
-              {isAvailable ? (
-                <motion.button
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => instagramService.consultProduct(nombre, id)}
-                  className="flex w-full items-center justify-center gap-3 bg-[#0A0A0A] py-4 text-[11px] font-medium uppercase tracking-editorial text-[#FAFAFA] transition-colors hover:bg-[#282828]"
-                >
-                  <Instagram size={14} strokeWidth={1.5} />
-                  Consultar en Instagram
-                </motion.button>
-              ) : (
-                <div className="flex w-full items-center justify-center bg-[#EFEFEF] py-4 text-[11px] font-medium uppercase tracking-editorial text-[#888888]">
-                  Producto vendido
-                </div>
-              )}
+            {/* Nota */}
+            <p className="mt-3 text-[11px] text-[#aaa] text-center uppercase tracking-widest">
+              Pago y envío coordinado por Instagram
+            </p>
+          </div>
 
-              <p className="text-center text-[11px] uppercase tracking-editorial text-[#A8A8A8]">
-                Pago, reserva y envio coordinado por DM
-              </p>
-            </div>
-          </motion.div>
         </div>
       </div>
+
+      {/* Productos relacionados */}
+      {related.length > 0 && (
+        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 md:px-10 py-10 sm:py-12 border-t border-[#eee]">
+          <h2 className="text-[11px] uppercase tracking-widest text-[#0A0A0A] mb-6 sm:mb-8">
+            También te puede gustar
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+            {related.map(p => (
+              <Link key={p.id} to={`/producto/${p.id}`} className="group block">
+                <div className="bg-[#F2F2F2] aspect-[3/4] overflow-hidden mb-2">
+                  <img
+                    src={p.imagen_url || p.imagen}
+                    alt={p.nombre}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+                <p className="text-[12px] text-[#0A0A0A]">{p.nombre}</p>
+                <p className="text-[12px] text-[#0A0A0A]">{fmt(p.precio)}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }
